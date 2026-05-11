@@ -1,21 +1,14 @@
-# Бинарники Go
+/bin/
+/dist/
+/coverage.out
+/coverage.html
+/.env
+/.idea/
+/.vscode/
 *.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-
-# Тесты и покрытие
 *.test
 *.out
-coverage.*
+.DS_Store
 
-# Зависимости/кеш Go
-vendor/
-
-# IDE
-.idea/
-.vscode/
-
-# Локальные настройки Claude Code
-.claude/
+# local client state
+.gophkeeper/

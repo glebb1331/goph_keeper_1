@@ -1,0 +1,118 @@
+// Пакет gophkeeper.v1 описывает протокол обмена между CLI-клиентом
+// GophKeeper и сервером. Это бинарный протокол поверх gRPC/Protobuf.
+//
+// Сервер хранит данные в режиме «zero-knowledge»: payload-ы секретов
+// шифруются клиентом ключом, производным от мастер-пароля пользователя.
+// Сервер не видит ни открытый текст, ни сам мастер-пароль. Для
+// аутентификации хранится отдельный Argon2id-хеш пароля.
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/goph-keeper/goph-keeper/internal/proto/gophkeeperpb;gophkeeperpb";
+
+import "google/protobuf/timestamp.proto";
+
+// SecretKind перечисляет верхнеуровневые типы хранимых полезных нагрузок.
+// В зашифрованных байтах ciphertext лежит JSON, схема которого зависит от
+// kind, но сервер обрабатывает payload как непрозрачный массив байт.
+enum SecretKind {
+  SECRET_KIND_UNSPECIFIED = 0;
+  SECRET_KIND_CREDENTIALS = 1; // пара логин/пароль
+  SECRET_KIND_TEXT        = 2; // произвольный текст
+  SECRET_KIND_BINARY      = 3; // произвольные бинарные данные
+  SECRET_KIND_CARD        = 4; // данные банковской карты
+}
+
+// Secret — каноническая «обёртка», которой обмениваются клиент и сервер.
+// Поле ciphertext содержит payload, зашифрованный AES-GCM (nonce и тег
+// включены). Поле meta_ciphertext — произвольная пользовательская метка,
+// также зашифрована клиентом.
+message Secret {
+  string id                              = 1;
+  SecretKind kind                        = 2;
+  string name                            = 3;        // отображаемая метка, открытый текст
+  bytes ciphertext                       = 4;        // зашифрованный JSON-payload
+  bytes meta_ciphertext                  = 5;        // зашифрованные метаданные
+  int64 version                          = 6;        // монотонно растёт при каждом изменении
+  google.protobuf.Timestamp updated_at   = 7;
+  google.protobuf.Timestamp deleted_at   = 8;        // tombstone; nil для живых записей
+}
+
+// AuthService отвечает за регистрацию и вход. При успехе возвращает
+// короткоживущий JWT и привязанную к аккаунту KDF-соль, по которой клиент
+// детерминированно выводит ключ шифрования данных из мастер-пароля.
+service AuthService {
+  rpc Register(RegisterRequest) returns (AuthResponse);
+  rpc Login(LoginRequest)       returns (AuthResponse);
+}
+
+message RegisterRequest {
+  string login    = 1;
+  string password = 2; // открытый мастер-пароль поверх TLS
+  bytes  kdf_salt = 3; // случайная соль для KDF ключа шифрования данных
+  bytes  verifier = 4; // зашифрованный sentinel: [nonce|ct|tag] AES-GCM,
+                       // используется клиентом для проверки мастер-пароля
+                       // ещё до сетевых RPC.
+}
+
+message LoginRequest {
+  string login    = 1;
+  string password = 2; // открытый пароль поверх TLS; сервер сравнивает с хешем
+}
+
+message AuthResponse {
+  string token    = 1; // JWT bearer-токен
+  bytes  kdf_salt = 2; // KDF-соль, сохранённая на сервере
+  string user_id  = 3;
+  bytes  verifier = 4; // sentinel, сохранённый при регистрации
+}
+
+// VaultService хранит и синхронизирует секреты. Каждый RPC требует JWT
+// в metadata-заголовке `authorization`.
+service VaultService {
+  rpc Create(CreateRequest) returns (Secret);
+  rpc Update(UpdateRequest) returns (Secret);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+  rpc Get(GetRequest)       returns (Secret);
+  rpc List(ListRequest)     returns (ListResponse);
+  rpc Sync(SyncRequest)     returns (SyncResponse);
+}
+
+message CreateRequest {
+  SecretKind kind       = 1;
+  string name           = 2;
+  bytes ciphertext      = 3;
+  bytes meta_ciphertext = 4;
+}
+
+message UpdateRequest {
+  string id             = 1;
+  string name           = 2;
+  bytes ciphertext      = 3;
+  bytes meta_ciphertext = 4;
+  int64 expected_version = 5; // оптимистичная блокировка; рассинхрон → ошибка
+}
+
+message DeleteRequest  { string id = 1; }
+message DeleteResponse { Secret tombstone = 1; }
+
+message GetRequest  { string id = 1; }
+
+message ListRequest {}
+message ListResponse {
+  repeated Secret secrets             = 1;
+  google.protobuf.Timestamp server_time = 2;
+}
+
+// SyncRequest несёт момент последней успешной синхронизации клиента.
+// Сервер возвращает все секреты (включая tombstone), у которых
+// updated_at > since.
+message SyncRequest {
+  google.protobuf.Timestamp since = 1;
+}
+
+message SyncResponse {
+  repeated Secret secrets             = 1;
+  google.protobuf.Timestamp server_time = 2;
+}
