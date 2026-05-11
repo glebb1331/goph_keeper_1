@@ -1,0 +1,15 @@
+/bin/
+/dist/
+/coverage.out
+/coverage.html
+/.env
+/.idea/
+/.vscode/
+*.exe
+*.test
+*.out
+.DS_Store
+
+# local client state
+.gophkeeper/
+
