@@ -1,0 +1,27 @@
+# Локальная инфраструктура для разработки GophKeeper.
+# Запуск: `docker compose up -d`. После этого выполнить миграции:
+#   GOPHKEEPER_DATABASE_DSN=postgres://gophkeeper:gophkeeper@localhost:5432/gophkeeper?sslmode=disable \
+#   make migrate-up
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gophkeeper-postgres
+    environment:
+      POSTGRES_USER: gophkeeper
+      POSTGRES_PASSWORD: gophkeeper
+      POSTGRES_DB: gophkeeper
+    # Хост-порт 5433 выбран намеренно: на 5432 у пользователя может уже
+    # стоять нативный PostgreSQL. Внутри контейнера порт остаётся 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - gophkeeper-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gophkeeper -d gophkeeper"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  gophkeeper-pgdata:
