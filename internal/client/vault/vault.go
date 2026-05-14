@@ -130,32 +130,36 @@ func (c *Client) Create(ctx context.Context, kind Kind, name, meta string, paylo
 			return Secret{}, fmt.Errorf("encrypt meta: %w", err)
 		}
 	}
-	resp, err := c.conn.Vault.Create(ctx, &pb.CreateRequest{
+	resp, err := c.conn.Vault.Create(ctx, pb.CreateRequest_builder{
 		Kind: kind, Name: name, Ciphertext: ct, MetaCiphertext: metaCT,
-	})
+	}.Build())
 	if err != nil {
 		return Secret{}, err
 	}
-	return c.toDomain(resp), nil
+	return c.toDomain(resp)
 }
 
 // List возвращает все живые секреты пользователя с расшифрованными
 // меткой meta. Сам payload остаётся зашифрованным до отдельного Get.
 func (c *Client) List(ctx context.Context) ([]Secret, error) {
-	resp, err := c.conn.Vault.List(ctx, &pb.ListRequest{})
+	resp, err := c.conn.Vault.List(ctx, pb.ListRequest_builder{}.Build())
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Secret, 0, len(resp.GetSecrets()))
 	for _, s := range resp.GetSecrets() {
-		out = append(out, c.toDomain(s))
+		sec, err := c.toDomain(s)
+		if err != nil {
+			return nil, fmt.Errorf("decode secret %s: %w", s.GetId(), err)
+		}
+		out = append(out, sec)
 	}
 	return out, nil
 }
 
 // Get возвращает доменный Secret и расшифрованный payload.
 func (c *Client) Get(ctx context.Context, id string) (Secret, []byte, error) {
-	resp, err := c.conn.Vault.Get(ctx, &pb.GetRequest{Id: id})
+	resp, err := c.conn.Vault.Get(ctx, pb.GetRequest_builder{Id: id}.Build())
 	if err != nil {
 		return Secret{}, nil, err
 	}
@@ -163,22 +167,26 @@ func (c *Client) Get(ctx context.Context, id string) (Secret, []byte, error) {
 	if err != nil {
 		return Secret{}, nil, fmt.Errorf("decrypt payload: %w", err)
 	}
-	return c.toDomain(resp), pt, nil
+	sec, err := c.toDomain(resp)
+	if err != nil {
+		return Secret{}, nil, err
+	}
+	return sec, pt, nil
 }
 
 // Delete помечает секрет удалённым.
 func (c *Client) Delete(ctx context.Context, id string) error {
-	_, err := c.conn.Vault.Delete(ctx, &pb.DeleteRequest{Id: id})
+	_, err := c.conn.Vault.Delete(ctx, pb.DeleteRequest_builder{Id: id}.Build())
 	return err
 }
 
 // Sync возвращает все изменения с момента since (включая tombstone).
 func (c *Client) Sync(ctx context.Context, since time.Time) (SyncResult, error) {
-	req := &pb.SyncRequest{}
+	rb := pb.SyncRequest_builder{}
 	if !since.IsZero() {
-		req.Since = timestamppb.New(since)
+		rb.Since = timestamppb.New(since)
 	}
-	resp, err := c.conn.Vault.Sync(ctx, req)
+	resp, err := c.conn.Vault.Sync(ctx, rb.Build())
 	if err != nil {
 		return SyncResult{}, err
 	}
@@ -187,7 +195,11 @@ func (c *Client) Sync(ctx context.Context, since time.Time) (SyncResult, error) 
 		Items:      make([]Secret, 0, len(resp.GetSecrets())),
 	}
 	for _, s := range resp.GetSecrets() {
-		out.Items = append(out.Items, c.toDomain(s))
+		sec, err := c.toDomain(s)
+		if err != nil {
+			return SyncResult{}, fmt.Errorf("decode secret %s: %w", s.GetId(), err)
+		}
+		out.Items = append(out.Items, sec)
 	}
 	return out, nil
 }
@@ -205,10 +217,11 @@ func (c *Client) Encode(v any) ([]byte, error) {
 }
 
 // toDomain переводит pb.Secret в Secret, попутно расшифровывая meta.
-// Если meta-блок битый, возвращаем пустую строку — ошибка не
-// проваливается наружу: лучше показать пустую метку, чем срывать всю
-// команду.
-func (c *Client) toDomain(s *pb.Secret) Secret {
+// Если meta-блок битый или ключ не подходит — возвращает ошибку:
+// раньше она глоталась молча, и пользователь видел пустую метку в
+// ситуации, которая на самом деле сигнализирует о повреждении данных
+// или подмене ключа. Лучше явно отказать, чем тихо терять данные.
+func (c *Client) toDomain(s *pb.Secret) (Secret, error) {
 	out := Secret{
 		ID:        s.GetId(),
 		Kind:      s.GetKind(),
@@ -221,11 +234,13 @@ func (c *Client) toDomain(s *pb.Secret) Secret {
 		out.DeletedAt = &t
 	}
 	if len(s.GetMetaCiphertext()) > 0 {
-		if pt, err := crypto.Decrypt(c.key, s.GetMetaCiphertext()); err == nil {
-			out.Meta = string(pt)
+		pt, err := crypto.Decrypt(c.key, s.GetMetaCiphertext())
+		if err != nil {
+			return Secret{}, fmt.Errorf("decrypt meta: %w", err)
 		}
+		out.Meta = string(pt)
 	}
-	return out
+	return out, nil
 }
 
 // addrOrFallback выбирает адрес сервера: предпочитаем тот, что был на

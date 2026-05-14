@@ -32,7 +32,7 @@ func (h *AuthHandler) Register(ctx context.Context, req *pb.RegisterRequest) (*p
 	if err != nil {
 		return nil, mapAuthError(err)
 	}
-	return &pb.AuthResponse{Token: res.Token, KdfSalt: res.KDFSalt, UserId: res.UserID, Verifier: res.Verifier}, nil
+	return authResponseFromResult(res), nil
 }
 
 // Login обрабатывает RPC логина.
@@ -41,7 +41,20 @@ func (h *AuthHandler) Login(ctx context.Context, req *pb.LoginRequest) (*pb.Auth
 	if err != nil {
 		return nil, mapAuthError(err)
 	}
-	return &pb.AuthResponse{Token: res.Token, KdfSalt: res.KDFSalt, UserId: res.UserID, Verifier: res.Verifier}, nil
+	return authResponseFromResult(res), nil
+}
+
+// authResponseFromResult собирает pb.AuthResponse через билдер
+// Opaque API. Прямой доступ к полям сгенерированных сообщений
+// в Opaque-режиме запрещён, и эта функция держит сборку ответа в одной
+// точке, чтобы хендлеры не дублировали один и тот же литерал.
+func authResponseFromResult(res *service.AuthResult) *pb.AuthResponse {
+	return pb.AuthResponse_builder{
+		Token:    res.Token,
+		KdfSalt:  res.KDFSalt,
+		UserId:   res.UserID,
+		Verifier: res.Verifier,
+	}.Build()
 }
 
 func mapAuthError(err error) error {

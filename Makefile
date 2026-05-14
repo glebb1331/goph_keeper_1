@@ -15,14 +15,20 @@ BIN := bin
 SERVER := $(BIN)/gophkeeper-server
 CLIENT := $(BIN)/gophkeeper
 
-.PHONY: all proto build server client cross test cover lint clean migrate-up migrate-down docker-up docker-down
+.PHONY: all proto build server client cross test cover lint clean migrate-up docker-up docker-down
 
 all: build
 
 # Перегенерация protobuf-кода. Требует protoc + protoc-gen-go + protoc-gen-go-grpc.
+#
+# `default_api_level=API_OPAQUE` включает Opaque API: внутренние поля
+# сгенерированных message-структур становятся приватными, и весь доступ
+# идёт через геттеры/сеттеры/билдеры (см.
+# https://go.dev/blog/protobuf-opaque). Это де-факто стандарт для
+# protoc-gen-go, мы его держим во всём проекте.
 proto:
 	protoc \
-		--go_out=. --go_opt=module=github.com/goph-keeper/goph-keeper \
+		--go_out=. --go_opt=module=github.com/goph-keeper/goph-keeper --go_opt=default_api_level=API_OPAQUE \
 		--go-grpc_out=. --go-grpc_opt=module=github.com/goph-keeper/goph-keeper \
 		--proto_path=api/proto \
 		api/proto/gophkeeper/v1/gophkeeper.proto
@@ -67,13 +73,11 @@ clean:
 # Миграции применяются программно — через библиотеку goose, встроенную
 # в бинарник сервера (SQL-файлы лежат в
 # internal/server/storage/postgres/migrations и встроены через embed.FS).
-# Сервер сам прогоняет goose.Up при старте; цели ниже нужны только для
-# ручного применения/отката.
+# Сервер сам прогоняет goose.Up при старте; цель ниже нужна только для
+# ручного применения. Откат миграций из бинарника не поддерживаем — это
+# делается отдельно через goose CLI с прямым доступом к БД.
 migrate-up: server
 	GOPHKEEPER_DATABASE_DSN="$$GOPHKEEPER_DATABASE_DSN" $(SERVER) migrate
-
-migrate-down: server
-	GOPHKEEPER_DATABASE_DSN="$$GOPHKEEPER_DATABASE_DSN" $(SERVER) migrate-down
 
 docker-up:
 	docker compose up -d

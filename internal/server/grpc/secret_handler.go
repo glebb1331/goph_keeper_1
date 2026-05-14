@@ -67,7 +67,7 @@ func (h *VaultHandler) Delete(ctx context.Context, req *pb.DeleteRequest) (*pb.D
 	if err != nil {
 		return nil, mapSecretError(err)
 	}
-	return &pb.DeleteResponse{Tombstone: secretToProto(out)}, nil
+	return pb.DeleteResponse_builder{Tombstone: secretToProto(out)}.Build(), nil
 }
 
 func (h *VaultHandler) Get(ctx context.Context, req *pb.GetRequest) (*pb.Secret, error) {
@@ -87,18 +87,23 @@ func (h *VaultHandler) List(ctx context.Context, _ *pb.ListRequest) (*pb.ListRes
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "missing user id")
 	}
+	// Отсечку времени фиксируем ДО запроса в БД: клиент потом передаст
+	// её в Sync.Since. Если бы мы брали time.Now() уже после возврата
+	// списка, любые записи, появившиеся между чтением и фиксацией времени,
+	// «выпали» бы из следующего инкрементального ответа.
+	serverTime := time.Now().UTC()
 	out, err := h.svc.List(ctx, uid)
 	if err != nil {
 		return nil, mapSecretError(err)
 	}
-	resp := &pb.ListResponse{
-		Secrets:    make([]*pb.Secret, 0, len(out)),
-		ServerTime: timestamppb.New(time.Now().UTC()),
-	}
+	secrets := make([]*pb.Secret, 0, len(out))
 	for _, s := range out {
-		resp.Secrets = append(resp.Secrets, secretToProto(s))
+		secrets = append(secrets, secretToProto(s))
 	}
-	return resp, nil
+	return pb.ListResponse_builder{
+		Secrets:    secrets,
+		ServerTime: timestamppb.New(serverTime),
+	}.Build(), nil
 }
 
 func (h *VaultHandler) Sync(ctx context.Context, req *pb.SyncRequest) (*pb.SyncResponse, error) {
@@ -110,18 +115,21 @@ func (h *VaultHandler) Sync(ctx context.Context, req *pb.SyncRequest) (*pb.SyncR
 	if req.GetSince() != nil {
 		since = req.GetSince().AsTime()
 	}
+	// См. List: отсечку фиксируем до запроса, чтобы не терять записи,
+	// добавленные между ChangedSince и формированием ответа.
+	serverTime := time.Now().UTC()
 	out, err := h.svc.ChangedSince(ctx, uid, since)
 	if err != nil {
 		return nil, mapSecretError(err)
 	}
-	resp := &pb.SyncResponse{
-		Secrets:    make([]*pb.Secret, 0, len(out)),
-		ServerTime: timestamppb.New(time.Now().UTC()),
-	}
+	secrets := make([]*pb.Secret, 0, len(out))
 	for _, s := range out {
-		resp.Secrets = append(resp.Secrets, secretToProto(s))
+		secrets = append(secrets, secretToProto(s))
 	}
-	return resp, nil
+	return pb.SyncResponse_builder{
+		Secrets:    secrets,
+		ServerTime: timestamppb.New(serverTime),
+	}.Build(), nil
 }
 
 func mapSecretError(err error) error {
@@ -138,7 +146,7 @@ func mapSecretError(err error) error {
 }
 
 func secretToProto(s *storage.Secret) *pb.Secret {
-	out := &pb.Secret{
+	b := pb.Secret_builder{
 		Id:             s.ID,
 		Kind:           pb.SecretKind(s.Kind),
 		Name:           s.Name,
@@ -148,7 +156,7 @@ func secretToProto(s *storage.Secret) *pb.Secret {
 		UpdatedAt:      timestamppb.New(s.UpdatedAt),
 	}
 	if s.DeletedAt != nil {
-		out.DeletedAt = timestamppb.New(*s.DeletedAt)
+		b.DeletedAt = timestamppb.New(*s.DeletedAt)
 	}
-	return out
+	return b.Build()
 }

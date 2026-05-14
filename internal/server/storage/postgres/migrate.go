@@ -46,22 +46,3 @@ func Migrate(ctx context.Context, dsn string) error {
 	}
 	return nil
 }
-
-// MigrateDown откатывает одну миграцию вниз (goose.Down). Полезно для
-// тестов и аварийного отката, не зовётся в обычном flow сервера.
-func MigrateDown(ctx context.Context, dsn string) error {
-	db, err := sql.Open("pgx", dsn)
-	if err != nil {
-		return fmt.Errorf("open migration db: %w", err)
-	}
-	defer db.Close()
-
-	goose.SetBaseFS(migrationsFS)
-	if err := goose.SetDialect("postgres"); err != nil {
-		return fmt.Errorf("goose dialect: %w", err)
-	}
-	if err := goose.DownContext(ctx, db, "migrations"); err != nil {
-		return fmt.Errorf("rollback migration: %w", err)
-	}
-	return nil
-}

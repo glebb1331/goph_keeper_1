@@ -4,10 +4,12 @@
 //
 //	serve         (default) — поднять gRPC-сервер; миграции прогоняются автоматически
 //	migrate                  — применить миграции и выйти
-//	migrate-down             — откатить одну миграцию и выйти
 //	version                  — напечатать версию/commit/дата сборки
 //
 // Конфигурация читается из переменных окружения (см. internal/server/config).
+// Отдельной подкоманды «migrate-down» в бинарнике нет: откат миграций из
+// кода намеренно не поддерживается — это операция, которую безопаснее
+// выполнять руками через goose CLI с прямым доступом к БД.
 package main
 
 import (
@@ -45,7 +47,6 @@ func newRoot() *cobra.Command {
 	}
 	root.AddCommand(newServeCmd())
 	root.AddCommand(newMigrateCmd())
-	root.AddCommand(newMigrateDownCmd())
 	root.AddCommand(newVersionCmd())
 	return root
 }
@@ -68,20 +69,6 @@ func newMigrateCmd() *cobra.Command {
 				return err
 			}
 			return postgres.Migrate(cmd.Context(), cfg.DatabaseDSN)
-		},
-	}
-}
-
-func newMigrateDownCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:   "migrate-down",
-		Short: "Откатить одну миграцию и выйти",
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, err := config.Load()
-			if err != nil {
-				return err
-			}
-			return postgres.MigrateDown(cmd.Context(), cfg.DatabaseDSN)
 		},
 	}
 }

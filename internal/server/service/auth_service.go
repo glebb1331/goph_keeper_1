@@ -151,7 +151,10 @@ func (s *AuthService) Login(ctx context.Context, login, password string) (*AuthR
 		return nil, fmt.Errorf("lookup user: %w", lookupErr)
 	}
 
-	if login == "" || password == "" {
+	// Пустой логин уже отсеян выше: на пустую строку GetUserByLogin
+	// вернёт ErrNotFound. Здесь страхуем только пустой пароль, который
+	// в репозиторий не уходит.
+	if password == "" {
 		_ = auth.Verify(password, s.dummyHash)
 		return nil, ErrInvalidCredentials
 	}

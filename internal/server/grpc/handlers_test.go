@@ -28,54 +28,54 @@ func TestAuthHandler_RegisterAndLogin(t *testing.T) {
 	require.NoError(t, err)
 	h := srvgrpc.NewAuthHandler(authSvc)
 
-	resp, err := h.Register(context.Background(), &pb.RegisterRequest{
+	resp, err := h.Register(context.Background(), pb.RegisterRequest_builder{
 		Login: "alice", Password: "supersecret",
 		KdfSalt: []byte("0123456789abcdef"), Verifier: []byte("verifier-blob"),
-	})
+	}.Build())
 	require.NoError(t, err)
 	require.NotEmpty(t, resp.GetToken())
 	require.Equal(t, []byte("verifier-blob"), resp.GetVerifier())
 
 	// Дубликат → AlreadyExists
-	_, err = h.Register(context.Background(), &pb.RegisterRequest{
+	_, err = h.Register(context.Background(), pb.RegisterRequest_builder{
 		Login: "alice", Password: "supersecret",
 		KdfSalt: []byte("0123456789abcdef"), Verifier: []byte("verifier-blob"),
-	})
+	}.Build())
 	require.Equal(t, codes.AlreadyExists, status.Code(err))
 
 	// Login → ОК и тоже отдаёт verifier обратно.
-	resp2, err := h.Login(context.Background(), &pb.LoginRequest{Login: "alice", Password: "supersecret"})
+	resp2, err := h.Login(context.Background(), pb.LoginRequest_builder{Login: "alice", Password: "supersecret"}.Build())
 	require.NoError(t, err)
 	require.NotEmpty(t, resp2.GetToken())
 	require.Equal(t, []byte("verifier-blob"), resp2.GetVerifier())
 
 	// Неверный пароль → Unauthenticated
-	_, err = h.Login(context.Background(), &pb.LoginRequest{Login: "alice", Password: "x"})
+	_, err = h.Login(context.Background(), pb.LoginRequest_builder{Login: "alice", Password: "x"}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
 	// Несуществующий пользователь → Unauthenticated, без timing-side-channel.
-	_, err = h.Login(context.Background(), &pb.LoginRequest{Login: "ghost", Password: "x"})
+	_, err = h.Login(context.Background(), pb.LoginRequest_builder{Login: "ghost", Password: "x"}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
 func TestVaultHandler_RequiresUserID(t *testing.T) {
 	h := srvgrpc.NewVaultHandler(service.NewSecretService(storagetest.New()))
-	_, err := h.List(context.Background(), &pb.ListRequest{})
+	_, err := h.List(context.Background(), pb.ListRequest_builder{}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
-	_, err = h.Create(context.Background(), &pb.CreateRequest{Name: "x", Ciphertext: []byte("y")})
+	_, err = h.Create(context.Background(), pb.CreateRequest_builder{Name: "x", Ciphertext: []byte("y")}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
-	_, err = h.Update(context.Background(), &pb.UpdateRequest{Id: "x"})
+	_, err = h.Update(context.Background(), pb.UpdateRequest_builder{Id: "x"}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
-	_, err = h.Delete(context.Background(), &pb.DeleteRequest{Id: "x"})
+	_, err = h.Delete(context.Background(), pb.DeleteRequest_builder{Id: "x"}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
-	_, err = h.Get(context.Background(), &pb.GetRequest{Id: "x"})
+	_, err = h.Get(context.Background(), pb.GetRequest_builder{Id: "x"}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
-	_, err = h.Sync(context.Background(), &pb.SyncRequest{})
+	_, err = h.Sync(context.Background(), pb.SyncRequest_builder{}.Build())
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
@@ -105,48 +105,48 @@ func TestVaultHandler_FullFlow(t *testing.T) {
 	h := srvgrpc.NewVaultHandler(service.NewSecretService(store))
 	ctx := withUser("user-1")
 
-	created, err := h.Create(ctx, &pb.CreateRequest{
+	created, err := h.Create(ctx, pb.CreateRequest_builder{
 		Kind: pb.SecretKind_SECRET_KIND_TEXT, Name: "n", Ciphertext: []byte("ct"),
-	})
+	}.Build())
 	require.NoError(t, err)
 	require.Equal(t, int64(1), created.GetVersion())
 
-	got, err := h.Get(ctx, &pb.GetRequest{Id: created.GetId()})
+	got, err := h.Get(ctx, pb.GetRequest_builder{Id: created.GetId()}.Build())
 	require.NoError(t, err)
 	require.Equal(t, created.GetId(), got.GetId())
 
-	updated, err := h.Update(ctx, &pb.UpdateRequest{
+	updated, err := h.Update(ctx, pb.UpdateRequest_builder{
 		Id: created.GetId(), Name: "n2", Ciphertext: []byte("ct2"), ExpectedVersion: 1,
-	})
+	}.Build())
 	require.NoError(t, err)
 	require.Equal(t, int64(2), updated.GetVersion())
 
 	// Конфликт версии
-	_, err = h.Update(ctx, &pb.UpdateRequest{
+	_, err = h.Update(ctx, pb.UpdateRequest_builder{
 		Id: created.GetId(), Name: "n3", Ciphertext: []byte("ct3"), ExpectedVersion: 1,
-	})
+	}.Build())
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 
-	list, err := h.List(ctx, &pb.ListRequest{})
+	list, err := h.List(ctx, pb.ListRequest_builder{}.Build())
 	require.NoError(t, err)
 	require.Len(t, list.GetSecrets(), 1)
 
-	sync, err := h.Sync(ctx, &pb.SyncRequest{})
+	sync, err := h.Sync(ctx, pb.SyncRequest_builder{}.Build())
 	require.NoError(t, err)
 	require.NotNil(t, sync.GetServerTime())
 
-	del, err := h.Delete(ctx, &pb.DeleteRequest{Id: created.GetId()})
+	del, err := h.Delete(ctx, pb.DeleteRequest_builder{Id: created.GetId()}.Build())
 	require.NoError(t, err)
 	require.NotNil(t, del.GetTombstone().GetDeletedAt())
 
 	// NotFound после удаления
-	_, err = h.Delete(ctx, &pb.DeleteRequest{Id: "ghost"})
+	_, err = h.Delete(ctx, pb.DeleteRequest_builder{Id: "ghost"}.Build())
 	require.Equal(t, codes.NotFound, status.Code(err))
 }
 
 func TestVaultHandler_InvalidArgument(t *testing.T) {
 	h := srvgrpc.NewVaultHandler(service.NewSecretService(storagetest.New()))
 	ctx := withUser("u")
-	_, err := h.Create(ctx, &pb.CreateRequest{Name: "", Ciphertext: []byte("y")})
+	_, err := h.Create(ctx, pb.CreateRequest_builder{Name: "", Ciphertext: []byte("y")}.Build())
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 }

@@ -26,11 +26,21 @@ func newAddCmd(rc *runtimeCtx) *cobra.Command {
 }
 
 func newAddCredentialsCmd(rc *runtimeCtx) *cobra.Command {
-	var name, login, password, meta string
+	var name, login, meta string
 	cmd := &cobra.Command{
 		Use:   "credentials",
 		Short: "Сохранить пару логин/пароль",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			// Пароль не принимаем флагом: значение из --password
+			// остаётся в истории shell и в логах процессов. Читаем
+			// напрямую из stdin без эха.
+			password, err := readPassword(cmd.OutOrStdout(), "Пароль: ")
+			if err != nil {
+				return err
+			}
+			if password == "" {
+				return failf("пароль не может быть пустым")
+			}
 			payload, err := json.Marshal(payloads.Credentials{Login: login, Password: password})
 			if err != nil {
 				return err
@@ -40,11 +50,9 @@ func newAddCredentialsCmd(rc *runtimeCtx) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&name, "name", "", "название записи")
 	cmd.Flags().StringVar(&login, "login", "", "логин")
-	cmd.Flags().StringVar(&password, "password", "", "пароль")
 	cmd.Flags().StringVar(&meta, "meta", "", "произвольная метка")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("login")
-	_ = cmd.MarkFlagRequired("password")
 	return cmd
 }
 
@@ -109,11 +117,21 @@ func newAddBinaryCmd(rc *runtimeCtx) *cobra.Command {
 }
 
 func newAddCardCmd(rc *runtimeCtx) *cobra.Command {
-	var name, number, holder, expiry, cvv, meta string
+	var name, number, holder, expiry, meta string
 	cmd := &cobra.Command{
 		Use:   "card",
 		Short: "Сохранить данные банковской карты",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			// CVV — конфиденциальное поле, поэтому читаем из stdin без
+			// эха, как и пароль; флагом не передаём, чтобы оно не
+			// оседало в истории shell.
+			cvv, err := readPassword(cmd.OutOrStdout(), "CVV: ")
+			if err != nil {
+				return err
+			}
+			if cvv == "" {
+				return failf("CVV не может быть пустым")
+			}
 			payload, err := json.Marshal(payloads.Card{
 				Number: strings.ReplaceAll(number, " ", ""),
 				Holder: holder, ExpiryDate: expiry, CVV: cvv,
@@ -128,7 +146,6 @@ func newAddCardCmd(rc *runtimeCtx) *cobra.Command {
 	cmd.Flags().StringVar(&number, "number", "", "номер карты")
 	cmd.Flags().StringVar(&holder, "holder", "", "держатель")
 	cmd.Flags().StringVar(&expiry, "expiry", "", "срок действия MM/YY")
-	cmd.Flags().StringVar(&cvv, "cvv", "", "CVV/CVC")
 	cmd.Flags().StringVar(&meta, "meta", "", "произвольная метка")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("number")
@@ -182,6 +199,7 @@ func newListCmd(rc *runtimeCtx) *cobra.Command {
 // newGetCmd выводит расшифрованный payload одного секрета.
 func newGetCmd(rc *runtimeCtx) *cobra.Command {
 	var outFile string
+	var reveal bool
 	cmd := &cobra.Command{
 		Use:   "get <id>",
 		Short: "Показать содержимое секрета",
@@ -196,10 +214,11 @@ func newGetCmd(rc *runtimeCtx) *cobra.Command {
 			if err != nil {
 				return failf("получение не удалось: %v", err)
 			}
-			return printPayload(cmd.OutOrStdout(), s, payload, outFile)
+			return printPayload(cmd.OutOrStdout(), s, payload, outFile, reveal)
 		},
 	}
 	cmd.Flags().StringVar(&outFile, "out", "", "файл для вывода (используется для binary)")
+	cmd.Flags().BoolVar(&reveal, "reveal", false, "показать секретные поля (пароль, CVV) в открытом виде")
 	return cmd
 }
 
@@ -269,14 +288,21 @@ func newSyncCmd(rc *runtimeCtx) *cobra.Command {
 }
 
 // printPayload форматирует расшифрованный payload по типу секрета.
-func printPayload(out io.Writer, s vault.Secret, payload []byte, outFile string) error {
+//
+// По умолчанию конфиденциальные поля (password, CVV) маскируются —
+// чтобы они не оседали в скроллбэке терминала, в логах и в записях
+// `script`. С флагом --reveal значение выводится в открытом виде:
+// иногда нужно скопировать пароль или продиктовать CVV, и пользователь
+// должен явно об этом попросить.
+func printPayload(out io.Writer, s vault.Secret, payload []byte, outFile string, reveal bool) error {
 	switch s.Kind {
 	case vault.KindCredentials:
 		var c payloads.Credentials
 		if err := json.Unmarshal(payload, &c); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "name:     %s\nlogin:    %s\npassword: %s\nmeta:     %s\n", s.Name, c.Login, c.Password, s.Meta)
+		fmt.Fprintf(out, "name:     %s\nlogin:    %s\npassword: %s\nmeta:     %s\n",
+			s.Name, c.Login, maskSecret(c.Password, reveal), s.Meta)
 	case vault.KindText:
 		var t payloads.Text
 		if err := json.Unmarshal(payload, &t); err != nil {
@@ -302,11 +328,23 @@ func printPayload(out io.Writer, s vault.Secret, payload []byte, outFile string)
 			return err
 		}
 		fmt.Fprintf(out, "name:    %s\nnumber:  %s\nholder:  %s\nexpiry:  %s\ncvv:     %s\nmeta:    %s\n",
-			s.Name, c.Number, c.Holder, c.ExpiryDate, c.CVV, s.Meta)
+			s.Name, c.Number, c.Holder, c.ExpiryDate, maskSecret(c.CVV, reveal), s.Meta)
 	default:
 		return fmt.Errorf("неизвестный тип секрета: %v", s.Kind)
 	}
 	return nil
+}
+
+// maskSecret возвращает оригинальное значение под флагом reveal, иначе —
+// плейсхолдер "********" (либо пустую строку, если поле и так пустое).
+func maskSecret(v string, reveal bool) string {
+	if reveal {
+		return v
+	}
+	if v == "" {
+		return ""
+	}
+	return "********"
 }
 
 func kindString(k vault.Kind) string {

@@ -44,7 +44,8 @@ type CreateInput struct {
 
 // Create сохраняет новый секрет.
 func (s *SecretService) Create(ctx context.Context, userID string, in CreateInput) (*storage.Secret, error) {
-	if err := validateName(in.Name); err != nil {
+	name, err := normalizeName(in.Name)
+	if err != nil {
 		return nil, err
 	}
 	if len(in.Ciphertext) == 0 {
@@ -53,7 +54,7 @@ func (s *SecretService) Create(ctx context.Context, userID string, in CreateInpu
 	sec := &storage.Secret{
 		UserID:         userID,
 		Kind:           in.Kind,
-		Name:           in.Name,
+		Name:           name,
 		Ciphertext:     in.Ciphertext,
 		MetaCiphertext: in.MetaCiphertext,
 	}
@@ -78,7 +79,8 @@ func (s *SecretService) Update(ctx context.Context, userID string, in UpdateInpu
 	if in.ID == "" {
 		return nil, fmt.Errorf("%w: empty id", ErrInvalidArgument)
 	}
-	if err := validateName(in.Name); err != nil {
+	name, err := normalizeName(in.Name)
+	if err != nil {
 		return nil, err
 	}
 	if len(in.Ciphertext) == 0 {
@@ -87,7 +89,7 @@ func (s *SecretService) Update(ctx context.Context, userID string, in UpdateInpu
 	sec := &storage.Secret{
 		ID:             in.ID,
 		UserID:         userID,
-		Name:           in.Name,
+		Name:           name,
 		Ciphertext:     in.Ciphertext,
 		MetaCiphertext: in.MetaCiphertext,
 	}
@@ -152,12 +154,18 @@ func (s *SecretService) ChangedSince(ctx context.Context, userID string, since t
 	return out, nil
 }
 
-func validateName(name string) error {
-	if strings.TrimSpace(name) == "" {
-		return fmt.Errorf("%w: empty name", ErrInvalidArgument)
+// normalizeName приводит имя к каноничному виду (без обрамляющих
+// пробелов) и проверяет его на пустоту/длину. Возвращает уже
+// нормализованную строку, которая и пойдёт в БД — иначе бы валидатор
+// тримил перед проверкой, а в хранилище уезжал исходный вариант с
+// пробелами, и поиск по имени становился непредсказуемым.
+func normalizeName(name string) (string, error) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return "", fmt.Errorf("%w: empty name", ErrInvalidArgument)
 	}
-	if len(name) > 256 {
-		return fmt.Errorf("%w: name too long", ErrInvalidArgument)
+	if len(trimmed) > 256 {
+		return "", fmt.Errorf("%w: name too long", ErrInvalidArgument)
 	}
-	return nil
+	return trimmed, nil
 }

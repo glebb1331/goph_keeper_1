@@ -19,7 +19,6 @@ import (
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
-	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -83,27 +82,22 @@ func (x SecretKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use SecretKind.Descriptor instead.
-func (SecretKind) EnumDescriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{0}
-}
-
 // Secret — каноническая «обёртка», которой обмениваются клиент и сервер.
 // Поле ciphertext содержит payload, зашифрованный AES-GCM (nonce и тег
 // включены). Поле meta_ciphertext — произвольная пользовательская метка,
 // также зашифрована клиентом.
 type Secret struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Kind           SecretKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=gophkeeper.v1.SecretKind" json:"kind,omitempty"`
-	Name           string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                                           // отображаемая метка, открытый текст
-	Ciphertext     []byte                 `protobuf:"bytes,4,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`                               // зашифрованный JSON-payload
-	MetaCiphertext []byte                 `protobuf:"bytes,5,opt,name=meta_ciphertext,json=metaCiphertext,proto3" json:"meta_ciphertext,omitempty"` // зашифрованные метаданные
-	Version        int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`                                    // монотонно растёт при каждом изменении
-	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	DeletedAt      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"` // tombstone; nil для живых записей
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id             string                 `protobuf:"bytes,1,opt,name=id,proto3"`
+	xxx_hidden_Kind           SecretKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=gophkeeper.v1.SecretKind"`
+	xxx_hidden_Name           string                 `protobuf:"bytes,3,opt,name=name,proto3"`
+	xxx_hidden_Ciphertext     []byte                 `protobuf:"bytes,4,opt,name=ciphertext,proto3"`
+	xxx_hidden_MetaCiphertext []byte                 `protobuf:"bytes,5,opt,name=meta_ciphertext,json=metaCiphertext,proto3"`
+	xxx_hidden_Version        int64                  `protobuf:"varint,6,opt,name=version,proto3"`
+	xxx_hidden_UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3"`
+	xxx_hidden_DeletedAt      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=deleted_at,json=deletedAt,proto3"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *Secret) Reset() {
@@ -131,75 +125,158 @@ func (x *Secret) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Secret.ProtoReflect.Descriptor instead.
-func (*Secret) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{0}
-}
-
 func (x *Secret) GetId() string {
 	if x != nil {
-		return x.Id
+		return x.xxx_hidden_Id
 	}
 	return ""
 }
 
 func (x *Secret) GetKind() SecretKind {
 	if x != nil {
-		return x.Kind
+		return x.xxx_hidden_Kind
 	}
 	return SecretKind_SECRET_KIND_UNSPECIFIED
 }
 
 func (x *Secret) GetName() string {
 	if x != nil {
-		return x.Name
+		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
 func (x *Secret) GetCiphertext() []byte {
 	if x != nil {
-		return x.Ciphertext
+		return x.xxx_hidden_Ciphertext
 	}
 	return nil
 }
 
 func (x *Secret) GetMetaCiphertext() []byte {
 	if x != nil {
-		return x.MetaCiphertext
+		return x.xxx_hidden_MetaCiphertext
 	}
 	return nil
 }
 
 func (x *Secret) GetVersion() int64 {
 	if x != nil {
-		return x.Version
+		return x.xxx_hidden_Version
 	}
 	return 0
 }
 
 func (x *Secret) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
-		return x.UpdatedAt
+		return x.xxx_hidden_UpdatedAt
 	}
 	return nil
 }
 
 func (x *Secret) GetDeletedAt() *timestamppb.Timestamp {
 	if x != nil {
-		return x.DeletedAt
+		return x.xxx_hidden_DeletedAt
 	}
 	return nil
 }
 
+func (x *Secret) SetId(v string) {
+	x.xxx_hidden_Id = v
+}
+
+func (x *Secret) SetKind(v SecretKind) {
+	x.xxx_hidden_Kind = v
+}
+
+func (x *Secret) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *Secret) SetCiphertext(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Ciphertext = v
+}
+
+func (x *Secret) SetMetaCiphertext(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_MetaCiphertext = v
+}
+
+func (x *Secret) SetVersion(v int64) {
+	x.xxx_hidden_Version = v
+}
+
+func (x *Secret) SetUpdatedAt(v *timestamppb.Timestamp) {
+	x.xxx_hidden_UpdatedAt = v
+}
+
+func (x *Secret) SetDeletedAt(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DeletedAt = v
+}
+
+func (x *Secret) HasUpdatedAt() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_UpdatedAt != nil
+}
+
+func (x *Secret) HasDeletedAt() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DeletedAt != nil
+}
+
+func (x *Secret) ClearUpdatedAt() {
+	x.xxx_hidden_UpdatedAt = nil
+}
+
+func (x *Secret) ClearDeletedAt() {
+	x.xxx_hidden_DeletedAt = nil
+}
+
+type Secret_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id             string
+	Kind           SecretKind
+	Name           string
+	Ciphertext     []byte
+	MetaCiphertext []byte
+	Version        int64
+	UpdatedAt      *timestamppb.Timestamp
+	DeletedAt      *timestamppb.Timestamp
+}
+
+func (b0 Secret_builder) Build() *Secret {
+	m0 := &Secret{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_Kind = b.Kind
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Ciphertext = b.Ciphertext
+	x.xxx_hidden_MetaCiphertext = b.MetaCiphertext
+	x.xxx_hidden_Version = b.Version
+	x.xxx_hidden_UpdatedAt = b.UpdatedAt
+	x.xxx_hidden_DeletedAt = b.DeletedAt
+	return m0
+}
+
 type RegisterRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Login         string                 `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`              // открытый мастер-пароль поверх TLS
-	KdfSalt       []byte                 `protobuf:"bytes,3,opt,name=kdf_salt,json=kdfSalt,proto3" json:"kdf_salt,omitempty"` // случайная соль для KDF ключа шифрования данных
-	Verifier      []byte                 `protobuf:"bytes,4,opt,name=verifier,proto3" json:"verifier,omitempty"`              // зашифрованный sentinel: [nonce|ct|tag] AES-GCM,
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Login    string                 `protobuf:"bytes,1,opt,name=login,proto3"`
+	xxx_hidden_Password string                 `protobuf:"bytes,2,opt,name=password,proto3"`
+	xxx_hidden_KdfSalt  []byte                 `protobuf:"bytes,3,opt,name=kdf_salt,json=kdfSalt,proto3"`
+	xxx_hidden_Verifier []byte                 `protobuf:"bytes,4,opt,name=verifier,proto3"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *RegisterRequest) Reset() {
@@ -227,45 +304,82 @@ func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
-func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{1}
-}
-
 func (x *RegisterRequest) GetLogin() string {
 	if x != nil {
-		return x.Login
+		return x.xxx_hidden_Login
 	}
 	return ""
 }
 
 func (x *RegisterRequest) GetPassword() string {
 	if x != nil {
-		return x.Password
+		return x.xxx_hidden_Password
 	}
 	return ""
 }
 
 func (x *RegisterRequest) GetKdfSalt() []byte {
 	if x != nil {
-		return x.KdfSalt
+		return x.xxx_hidden_KdfSalt
 	}
 	return nil
 }
 
 func (x *RegisterRequest) GetVerifier() []byte {
 	if x != nil {
-		return x.Verifier
+		return x.xxx_hidden_Verifier
 	}
 	return nil
 }
 
+func (x *RegisterRequest) SetLogin(v string) {
+	x.xxx_hidden_Login = v
+}
+
+func (x *RegisterRequest) SetPassword(v string) {
+	x.xxx_hidden_Password = v
+}
+
+func (x *RegisterRequest) SetKdfSalt(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_KdfSalt = v
+}
+
+func (x *RegisterRequest) SetVerifier(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Verifier = v
+}
+
+type RegisterRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Login    string
+	Password string
+	KdfSalt  []byte
+	Verifier []byte
+}
+
+func (b0 RegisterRequest_builder) Build() *RegisterRequest {
+	m0 := &RegisterRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Login = b.Login
+	x.xxx_hidden_Password = b.Password
+	x.xxx_hidden_KdfSalt = b.KdfSalt
+	x.xxx_hidden_Verifier = b.Verifier
+	return m0
+}
+
 type LoginRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Login         string                 `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"` // открытый пароль поверх TLS; сервер сравнивает с хешем
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Login    string                 `protobuf:"bytes,1,opt,name=login,proto3"`
+	xxx_hidden_Password string                 `protobuf:"bytes,2,opt,name=password,proto3"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *LoginRequest) Reset() {
@@ -293,33 +407,52 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
-func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{2}
-}
-
 func (x *LoginRequest) GetLogin() string {
 	if x != nil {
-		return x.Login
+		return x.xxx_hidden_Login
 	}
 	return ""
 }
 
 func (x *LoginRequest) GetPassword() string {
 	if x != nil {
-		return x.Password
+		return x.xxx_hidden_Password
 	}
 	return ""
 }
 
+func (x *LoginRequest) SetLogin(v string) {
+	x.xxx_hidden_Login = v
+}
+
+func (x *LoginRequest) SetPassword(v string) {
+	x.xxx_hidden_Password = v
+}
+
+type LoginRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Login    string
+	Password string
+}
+
+func (b0 LoginRequest_builder) Build() *LoginRequest {
+	m0 := &LoginRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Login = b.Login
+	x.xxx_hidden_Password = b.Password
+	return m0
+}
+
 type AuthResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`                    // JWT bearer-токен
-	KdfSalt       []byte                 `protobuf:"bytes,2,opt,name=kdf_salt,json=kdfSalt,proto3" json:"kdf_salt,omitempty"` // KDF-соль, сохранённая на сервере
-	UserId        string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Verifier      []byte                 `protobuf:"bytes,4,opt,name=verifier,proto3" json:"verifier,omitempty"` // sentinel, сохранённый при регистрации
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Token    string                 `protobuf:"bytes,1,opt,name=token,proto3"`
+	xxx_hidden_KdfSalt  []byte                 `protobuf:"bytes,2,opt,name=kdf_salt,json=kdfSalt,proto3"`
+	xxx_hidden_UserId   string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3"`
+	xxx_hidden_Verifier []byte                 `protobuf:"bytes,4,opt,name=verifier,proto3"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *AuthResponse) Reset() {
@@ -347,47 +480,84 @@ func (x *AuthResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use AuthResponse.ProtoReflect.Descriptor instead.
-func (*AuthResponse) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{3}
-}
-
 func (x *AuthResponse) GetToken() string {
 	if x != nil {
-		return x.Token
+		return x.xxx_hidden_Token
 	}
 	return ""
 }
 
 func (x *AuthResponse) GetKdfSalt() []byte {
 	if x != nil {
-		return x.KdfSalt
+		return x.xxx_hidden_KdfSalt
 	}
 	return nil
 }
 
 func (x *AuthResponse) GetUserId() string {
 	if x != nil {
-		return x.UserId
+		return x.xxx_hidden_UserId
 	}
 	return ""
 }
 
 func (x *AuthResponse) GetVerifier() []byte {
 	if x != nil {
-		return x.Verifier
+		return x.xxx_hidden_Verifier
 	}
 	return nil
 }
 
+func (x *AuthResponse) SetToken(v string) {
+	x.xxx_hidden_Token = v
+}
+
+func (x *AuthResponse) SetKdfSalt(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_KdfSalt = v
+}
+
+func (x *AuthResponse) SetUserId(v string) {
+	x.xxx_hidden_UserId = v
+}
+
+func (x *AuthResponse) SetVerifier(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Verifier = v
+}
+
+type AuthResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Token    string
+	KdfSalt  []byte
+	UserId   string
+	Verifier []byte
+}
+
+func (b0 AuthResponse_builder) Build() *AuthResponse {
+	m0 := &AuthResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Token = b.Token
+	x.xxx_hidden_KdfSalt = b.KdfSalt
+	x.xxx_hidden_UserId = b.UserId
+	x.xxx_hidden_Verifier = b.Verifier
+	return m0
+}
+
 type CreateRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Kind           SecretKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=gophkeeper.v1.SecretKind" json:"kind,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Ciphertext     []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
-	MetaCiphertext []byte                 `protobuf:"bytes,4,opt,name=meta_ciphertext,json=metaCiphertext,proto3" json:"meta_ciphertext,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Kind           SecretKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=gophkeeper.v1.SecretKind"`
+	xxx_hidden_Name           string                 `protobuf:"bytes,2,opt,name=name,proto3"`
+	xxx_hidden_Ciphertext     []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3"`
+	xxx_hidden_MetaCiphertext []byte                 `protobuf:"bytes,4,opt,name=meta_ciphertext,json=metaCiphertext,proto3"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *CreateRequest) Reset() {
@@ -415,48 +585,85 @@ func (x *CreateRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateRequest.ProtoReflect.Descriptor instead.
-func (*CreateRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{4}
-}
-
 func (x *CreateRequest) GetKind() SecretKind {
 	if x != nil {
-		return x.Kind
+		return x.xxx_hidden_Kind
 	}
 	return SecretKind_SECRET_KIND_UNSPECIFIED
 }
 
 func (x *CreateRequest) GetName() string {
 	if x != nil {
-		return x.Name
+		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
 func (x *CreateRequest) GetCiphertext() []byte {
 	if x != nil {
-		return x.Ciphertext
+		return x.xxx_hidden_Ciphertext
 	}
 	return nil
 }
 
 func (x *CreateRequest) GetMetaCiphertext() []byte {
 	if x != nil {
-		return x.MetaCiphertext
+		return x.xxx_hidden_MetaCiphertext
 	}
 	return nil
 }
 
+func (x *CreateRequest) SetKind(v SecretKind) {
+	x.xxx_hidden_Kind = v
+}
+
+func (x *CreateRequest) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *CreateRequest) SetCiphertext(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Ciphertext = v
+}
+
+func (x *CreateRequest) SetMetaCiphertext(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_MetaCiphertext = v
+}
+
+type CreateRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Kind           SecretKind
+	Name           string
+	Ciphertext     []byte
+	MetaCiphertext []byte
+}
+
+func (b0 CreateRequest_builder) Build() *CreateRequest {
+	m0 := &CreateRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Kind = b.Kind
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Ciphertext = b.Ciphertext
+	x.xxx_hidden_MetaCiphertext = b.MetaCiphertext
+	return m0
+}
+
 type UpdateRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Ciphertext      []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
-	MetaCiphertext  []byte                 `protobuf:"bytes,4,opt,name=meta_ciphertext,json=metaCiphertext,proto3" json:"meta_ciphertext,omitempty"`
-	ExpectedVersion int64                  `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"` // оптимистичная блокировка; рассинхрон → ошибка
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id              string                 `protobuf:"bytes,1,opt,name=id,proto3"`
+	xxx_hidden_Name            string                 `protobuf:"bytes,2,opt,name=name,proto3"`
+	xxx_hidden_Ciphertext      []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3"`
+	xxx_hidden_MetaCiphertext  []byte                 `protobuf:"bytes,4,opt,name=meta_ciphertext,json=metaCiphertext,proto3"`
+	xxx_hidden_ExpectedVersion int64                  `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *UpdateRequest) Reset() {
@@ -484,49 +691,92 @@ func (x *UpdateRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UpdateRequest.ProtoReflect.Descriptor instead.
-func (*UpdateRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{5}
-}
-
 func (x *UpdateRequest) GetId() string {
 	if x != nil {
-		return x.Id
+		return x.xxx_hidden_Id
 	}
 	return ""
 }
 
 func (x *UpdateRequest) GetName() string {
 	if x != nil {
-		return x.Name
+		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
 func (x *UpdateRequest) GetCiphertext() []byte {
 	if x != nil {
-		return x.Ciphertext
+		return x.xxx_hidden_Ciphertext
 	}
 	return nil
 }
 
 func (x *UpdateRequest) GetMetaCiphertext() []byte {
 	if x != nil {
-		return x.MetaCiphertext
+		return x.xxx_hidden_MetaCiphertext
 	}
 	return nil
 }
 
 func (x *UpdateRequest) GetExpectedVersion() int64 {
 	if x != nil {
-		return x.ExpectedVersion
+		return x.xxx_hidden_ExpectedVersion
 	}
 	return 0
 }
 
+func (x *UpdateRequest) SetId(v string) {
+	x.xxx_hidden_Id = v
+}
+
+func (x *UpdateRequest) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *UpdateRequest) SetCiphertext(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Ciphertext = v
+}
+
+func (x *UpdateRequest) SetMetaCiphertext(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_MetaCiphertext = v
+}
+
+func (x *UpdateRequest) SetExpectedVersion(v int64) {
+	x.xxx_hidden_ExpectedVersion = v
+}
+
+type UpdateRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id              string
+	Name            string
+	Ciphertext      []byte
+	MetaCiphertext  []byte
+	ExpectedVersion int64
+}
+
+func (b0 UpdateRequest_builder) Build() *UpdateRequest {
+	m0 := &UpdateRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Ciphertext = b.Ciphertext
+	x.xxx_hidden_MetaCiphertext = b.MetaCiphertext
+	x.xxx_hidden_ExpectedVersion = b.ExpectedVersion
+	return m0
+}
+
 type DeleteRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id string                 `protobuf:"bytes,1,opt,name=id,proto3"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -556,23 +806,36 @@ func (x *DeleteRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeleteRequest.ProtoReflect.Descriptor instead.
-func (*DeleteRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{6}
-}
-
 func (x *DeleteRequest) GetId() string {
 	if x != nil {
-		return x.Id
+		return x.xxx_hidden_Id
 	}
 	return ""
 }
 
+func (x *DeleteRequest) SetId(v string) {
+	x.xxx_hidden_Id = v
+}
+
+type DeleteRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id string
+}
+
+func (b0 DeleteRequest_builder) Build() *DeleteRequest {
+	m0 := &DeleteRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	return m0
+}
+
 type DeleteResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tombstone     *Secret                `protobuf:"bytes,1,opt,name=tombstone,proto3" json:"tombstone,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Tombstone *Secret                `protobuf:"bytes,1,opt,name=tombstone,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *DeleteResponse) Reset() {
@@ -600,21 +863,45 @@ func (x *DeleteResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeleteResponse.ProtoReflect.Descriptor instead.
-func (*DeleteResponse) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{7}
-}
-
 func (x *DeleteResponse) GetTombstone() *Secret {
 	if x != nil {
-		return x.Tombstone
+		return x.xxx_hidden_Tombstone
 	}
 	return nil
 }
 
+func (x *DeleteResponse) SetTombstone(v *Secret) {
+	x.xxx_hidden_Tombstone = v
+}
+
+func (x *DeleteResponse) HasTombstone() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Tombstone != nil
+}
+
+func (x *DeleteResponse) ClearTombstone() {
+	x.xxx_hidden_Tombstone = nil
+}
+
+type DeleteResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Tombstone *Secret
+}
+
+func (b0 DeleteResponse_builder) Build() *DeleteResponse {
+	m0 := &DeleteResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Tombstone = b.Tombstone
+	return m0
+}
+
 type GetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id string                 `protobuf:"bytes,1,opt,name=id,proto3"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -644,20 +931,33 @@ func (x *GetRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetRequest.ProtoReflect.Descriptor instead.
-func (*GetRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{8}
-}
-
 func (x *GetRequest) GetId() string {
 	if x != nil {
-		return x.Id
+		return x.xxx_hidden_Id
 	}
 	return ""
 }
 
+func (x *GetRequest) SetId(v string) {
+	x.xxx_hidden_Id = v
+}
+
+type GetRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id string
+}
+
+func (b0 GetRequest_builder) Build() *GetRequest {
+	m0 := &GetRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	return m0
+}
+
 type ListRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -687,17 +987,24 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
-func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{9}
+type ListRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+}
+
+func (b0 ListRequest_builder) Build() *ListRequest {
+	m0 := &ListRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	return m0
 }
 
 type ListResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Secrets       []*Secret              `protobuf:"bytes,1,rep,name=secrets,proto3" json:"secrets,omitempty"`
-	ServerTime    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Secrets    *[]*Secret             `protobuf:"bytes,1,rep,name=secrets,proto3"`
+	xxx_hidden_ServerTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=server_time,json=serverTime,proto3"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ListResponse) Reset() {
@@ -725,33 +1032,65 @@ func (x *ListResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListResponse.ProtoReflect.Descriptor instead.
-func (*ListResponse) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{10}
-}
-
 func (x *ListResponse) GetSecrets() []*Secret {
 	if x != nil {
-		return x.Secrets
+		if x.xxx_hidden_Secrets != nil {
+			return *x.xxx_hidden_Secrets
+		}
 	}
 	return nil
 }
 
 func (x *ListResponse) GetServerTime() *timestamppb.Timestamp {
 	if x != nil {
-		return x.ServerTime
+		return x.xxx_hidden_ServerTime
 	}
 	return nil
+}
+
+func (x *ListResponse) SetSecrets(v []*Secret) {
+	x.xxx_hidden_Secrets = &v
+}
+
+func (x *ListResponse) SetServerTime(v *timestamppb.Timestamp) {
+	x.xxx_hidden_ServerTime = v
+}
+
+func (x *ListResponse) HasServerTime() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ServerTime != nil
+}
+
+func (x *ListResponse) ClearServerTime() {
+	x.xxx_hidden_ServerTime = nil
+}
+
+type ListResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Secrets    []*Secret
+	ServerTime *timestamppb.Timestamp
+}
+
+func (b0 ListResponse_builder) Build() *ListResponse {
+	m0 := &ListResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Secrets = &b.Secrets
+	x.xxx_hidden_ServerTime = b.ServerTime
+	return m0
 }
 
 // SyncRequest несёт момент последней успешной синхронизации клиента.
 // Сервер возвращает все секреты (включая tombstone), у которых
 // updated_at > since.
 type SyncRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Since         *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Since *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SyncRequest) Reset() {
@@ -779,24 +1118,48 @@ func (x *SyncRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SyncRequest.ProtoReflect.Descriptor instead.
-func (*SyncRequest) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{11}
-}
-
 func (x *SyncRequest) GetSince() *timestamppb.Timestamp {
 	if x != nil {
-		return x.Since
+		return x.xxx_hidden_Since
 	}
 	return nil
 }
 
+func (x *SyncRequest) SetSince(v *timestamppb.Timestamp) {
+	x.xxx_hidden_Since = v
+}
+
+func (x *SyncRequest) HasSince() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Since != nil
+}
+
+func (x *SyncRequest) ClearSince() {
+	x.xxx_hidden_Since = nil
+}
+
+type SyncRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Since *timestamppb.Timestamp
+}
+
+func (b0 SyncRequest_builder) Build() *SyncRequest {
+	m0 := &SyncRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Since = b.Since
+	return m0
+}
+
 type SyncResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Secrets       []*Secret              `protobuf:"bytes,1,rep,name=secrets,proto3" json:"secrets,omitempty"`
-	ServerTime    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Secrets    *[]*Secret             `protobuf:"bytes,1,rep,name=secrets,proto3"`
+	xxx_hidden_ServerTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=server_time,json=serverTime,proto3"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SyncResponse) Reset() {
@@ -824,23 +1187,55 @@ func (x *SyncResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SyncResponse.ProtoReflect.Descriptor instead.
-func (*SyncResponse) Descriptor() ([]byte, []int) {
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP(), []int{12}
-}
-
 func (x *SyncResponse) GetSecrets() []*Secret {
 	if x != nil {
-		return x.Secrets
+		if x.xxx_hidden_Secrets != nil {
+			return *x.xxx_hidden_Secrets
+		}
 	}
 	return nil
 }
 
 func (x *SyncResponse) GetServerTime() *timestamppb.Timestamp {
 	if x != nil {
-		return x.ServerTime
+		return x.xxx_hidden_ServerTime
 	}
 	return nil
+}
+
+func (x *SyncResponse) SetSecrets(v []*Secret) {
+	x.xxx_hidden_Secrets = &v
+}
+
+func (x *SyncResponse) SetServerTime(v *timestamppb.Timestamp) {
+	x.xxx_hidden_ServerTime = v
+}
+
+func (x *SyncResponse) HasServerTime() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ServerTime != nil
+}
+
+func (x *SyncResponse) ClearServerTime() {
+	x.xxx_hidden_ServerTime = nil
+}
+
+type SyncResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Secrets    []*Secret
+	ServerTime *timestamppb.Timestamp
+}
+
+func (b0 SyncResponse_builder) Build() *SyncResponse {
+	m0 := &SyncResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Secrets = &b.Secrets
+	x.xxx_hidden_ServerTime = b.ServerTime
+	return m0
 }
 
 var File_gophkeeper_v1_gophkeeper_proto protoreflect.FileDescriptor
@@ -924,18 +1319,6 @@ const file_gophkeeper_v1_gophkeeper_proto_rawDesc = "" +
 	"\x03Get\x12\x19.gophkeeper.v1.GetRequest\x1a\x15.gophkeeper.v1.Secret\x12?\n" +
 	"\x04List\x12\x1a.gophkeeper.v1.ListRequest\x1a\x1b.gophkeeper.v1.ListResponse\x12?\n" +
 	"\x04Sync\x12\x1a.gophkeeper.v1.SyncRequest\x1a\x1b.gophkeeper.v1.SyncResponseBMZKgithub.com/goph-keeper/goph-keeper/internal/proto/gophkeeperpb;gophkeeperpbb\x06proto3"
-
-var (
-	file_gophkeeper_v1_gophkeeper_proto_rawDescOnce sync.Once
-	file_gophkeeper_v1_gophkeeper_proto_rawDescData []byte
-)
-
-func file_gophkeeper_v1_gophkeeper_proto_rawDescGZIP() []byte {
-	file_gophkeeper_v1_gophkeeper_proto_rawDescOnce.Do(func() {
-		file_gophkeeper_v1_gophkeeper_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_gophkeeper_v1_gophkeeper_proto_rawDesc), len(file_gophkeeper_v1_gophkeeper_proto_rawDesc)))
-	})
-	return file_gophkeeper_v1_gophkeeper_proto_rawDescData
-}
 
 var file_gophkeeper_v1_gophkeeper_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_gophkeeper_v1_gophkeeper_proto_msgTypes = make([]protoimpl.MessageInfo, 13)

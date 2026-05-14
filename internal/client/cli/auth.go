@@ -65,12 +65,12 @@ func newRegisterCmd(rc *runtimeCtx) *cobra.Command {
 				return err
 			}
 			defer conn.Close()
-			resp, err := conn.Auth.Register(ctx, &pb.RegisterRequest{
+			resp, err := conn.Auth.Register(ctx, pb.RegisterRequest_builder{
 				Login:    login,
 				Password: password,
 				KdfSalt:  salt,
 				Verifier: verifier,
-			})
+			}.Build())
 			if err != nil {
 				return failf("регистрация не удалась: %v", err)
 			}
@@ -114,7 +114,7 @@ func newLoginCmd(rc *runtimeCtx) *cobra.Command {
 				return err
 			}
 			defer conn.Close()
-			resp, err := conn.Auth.Login(ctx, &pb.LoginRequest{Login: login, Password: password})
+			resp, err := conn.Auth.Login(ctx, pb.LoginRequest_builder{Login: login, Password: password}.Build())
 			if err != nil {
 				return failf("вход не удался: %v", err)
 			}

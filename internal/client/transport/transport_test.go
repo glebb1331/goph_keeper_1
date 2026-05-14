@@ -29,7 +29,7 @@ func (s *echoAuthServer) Login(ctx context.Context, _ *pb.LoginRequest) (*pb.Aut
 	if v := md.Get("authorization"); len(v) > 0 {
 		tok = v[0]
 	}
-	return &pb.AuthResponse{Token: tok}, nil
+	return pb.AuthResponse_builder{Token: tok}.Build(), nil
 }
 
 // hangServer никогда не отвечает на Login — нужен для проверки, что
@@ -66,7 +66,7 @@ func TestDial_AppendsBearerToken(t *testing.T) {
 	require.NoError(t, err)
 	defer conn.Close()
 
-	resp, err := conn.Auth.Login(ctx, &pb.LoginRequest{Login: "x", Password: "y"})
+	resp, err := conn.Auth.Login(ctx, pb.LoginRequest_builder{Login: "x", Password: "y"}.Build())
 	require.NoError(t, err)
 	require.Equal(t, "Bearer abc.def.ghi", resp.GetToken())
 }
@@ -80,7 +80,7 @@ func TestDial_NoTokenStillWorks(t *testing.T) {
 	conn, err := transport.Dial(ctx, addr, transport.WithInsecure())
 	require.NoError(t, err)
 	defer conn.Close()
-	resp, err := conn.Auth.Login(ctx, &pb.LoginRequest{})
+	resp, err := conn.Auth.Login(ctx, pb.LoginRequest_builder{}.Build())
 	require.NoError(t, err)
 	require.Empty(t, resp.GetToken())
 }
@@ -103,7 +103,7 @@ func TestDial_TimeoutInterceptor(t *testing.T) {
 	defer conn.Close()
 
 	start := time.Now()
-	_, err = conn.Auth.Login(context.Background(), &pb.LoginRequest{})
+	_, err = conn.Auth.Login(context.Background(), pb.LoginRequest_builder{}.Build())
 	elapsed := time.Since(start)
 	require.Equal(t, codes.DeadlineExceeded, status.Code(err))
 	require.Less(t, elapsed, 2*time.Second, "interceptor должен оборвать запрос быстро")
@@ -129,7 +129,7 @@ func TestDial_RespectsParentDeadline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	_, err = conn.Auth.Login(ctx, &pb.LoginRequest{})
+	_, err = conn.Auth.Login(ctx, pb.LoginRequest_builder{}.Build())
 	elapsed := time.Since(start)
 	require.Equal(t, codes.DeadlineExceeded, status.Code(err))
 	require.Less(t, elapsed, 1*time.Second)
